@@ -43,6 +43,9 @@ class NotificationRepositoryImpl implements NotificationRepository {
   String? _lastSyncedUid;
   String? _lastSyncedToken;
 
+  /// The signed-in player, whose uid picks their announcements bucket.
+  String? _topicUid;
+
   FirebaseFirestore? get _db {
     if (!FirebaseBootstrap.isReady) return null;
     return _firestore ?? FirebaseFirestore.instance;
@@ -102,6 +105,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
 
   @override
   Future<void> syncTokenForUser(String uid) async {
+    _topicUid = uid;
     if (!FirebaseBootstrap.isReady) return;
     try {
       await requestPermission();
@@ -119,42 +123,81 @@ class NotificationRepositoryImpl implements NotificationRepository {
           _lastSyncedToken = token;
         }
       }
-      final topics = topicsForSync();
+      // Join first, then leave, so a device is never between topics.
+      final topics = topicsForSync(uid);
       for (final topic in topics) {
         await _client.subscribeToTopic(topic);
       }
-      if (!topics.contains(NotificationTypes.topicAnnouncements)) {
-        await _client.unsubscribeFromTopic(
-          NotificationTypes.topicAnnouncements,
-        );
+      for (final topic in topicsToLeave(uid)) {
+        await _client.unsubscribeFromTopic(topic);
       }
     } catch (e) {
       debugPrint('syncTokenForUser failed: $e');
     }
   }
 
-  /// Topics a signed-in device joins: app updates always, announcements
-  /// while they are on in Settings.
+  /// Topics [uid]'s device joins: app updates always; while announcements
+  /// are on in Settings, their bucket and then the announcements topic
+  /// (bucket first, so a device on the announcements topic always has
+  /// its bucket and gets the daily pushes).
   @visibleForTesting
-  List<String> topicsForSync() => [
-    if (_announcementsEnabled()) NotificationTypes.topicAnnouncements,
+  List<String> topicsForSync(String uid) => [
+    if (_announcementsEnabled()) ..._announcementTopicsFor(uid),
     NotificationTypes.topicAppUpdates,
+  ];
+
+  /// Topics [uid]'s device leaves at sync: the legacy announcements topic
+  /// always (the server sends there only for older versions), and their
+  /// announcements topics while announcements are off.
+  @visibleForTesting
+  List<String> topicsToLeave(String uid) => [
+    NotificationTypes.topicAnnouncements,
+    if (!_announcementsEnabled()) ..._announcementTopicsFor(uid),
+  ];
+
+  static List<String> _announcementTopicsFor(String uid) => [
+    NotificationTypes.announcementBucketTopic(
+      NotificationTypes.announcementBucketFor(uid),
+    ),
+    NotificationTypes.topicAnnouncementsV2,
   ];
 
   @override
   Future<void> setAnnouncementsSubscribed(bool subscribed) async {
     try {
-      final change = subscribed
-          ? _client.subscribeToTopic(NotificationTypes.topicAnnouncements)
-          : _client.unsubscribeFromTopic(NotificationTypes.topicAnnouncements);
+      final uid = _topicUid;
+      final Future<void> change;
+      if (!subscribed) {
+        change = _leaveAnnouncements();
+      } else if (uid == null) {
+        // No player yet to pick a bucket: the legacy topic still gets
+        // every broadcast, and the next sync moves the device over.
+        change = _client.subscribeToTopic(NotificationTypes.topicAnnouncements);
+      } else {
+        change = () async {
+          for (final topic in _announcementTopicsFor(uid)) {
+            await _client.subscribeToTopic(topic);
+          }
+          await _client.unsubscribeFromTopic(
+            NotificationTypes.topicAnnouncements,
+          );
+        }();
+      }
       await change.timeout(_topicTimeout);
     } catch (e) {
       debugPrint('setAnnouncementsSubscribed($subscribed) failed: $e');
     }
   }
 
+  /// Leaves every announcements topic, whichever bucket the device was in.
+  Future<void> _leaveAnnouncements() => Future.wait([
+    for (final topic in NotificationTypes.allAnnouncementTopics)
+      _client.unsubscribeFromTopic(topic),
+  ]);
+
   @override
   Future<void> clearTokenOnSignOut({String? uid}) async {
+    _topicUid = null;
     // Firestore clear must finish while still signed in (rules: isOwner).
     // Topic unsubscribe / token delete often hang on emulators with flaky GMS —
     // never block sign-out on those.
@@ -176,9 +219,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
 
   Future<void> _detachLocalFcm() async {
     try {
-      await _client
-          .unsubscribeFromTopic(NotificationTypes.topicAnnouncements)
-          .timeout(const Duration(seconds: 3));
+      await _leaveAnnouncements().timeout(const Duration(seconds: 3));
       await _client
           .unsubscribeFromTopic(NotificationTypes.topicAppUpdates)
           .timeout(const Duration(seconds: 3));
