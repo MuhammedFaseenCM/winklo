@@ -229,25 +229,82 @@ void main() {
     });
   });
 
-  group('announcements topic', () {
-    test('setAnnouncementsSubscribed subscribes and unsubscribes', () async {
-      await repo.setAnnouncementsSubscribed(true);
-      verify(
-        () => client.subscribeToTopic(NotificationTypes.topicAnnouncements),
-      ).called(1);
-      await repo.setAnnouncementsSubscribed(false);
-      verify(
-        () => client.unsubscribeFromTopic(NotificationTypes.topicAnnouncements),
-      ).called(1);
+  group('announcements topics', () {
+    const uid = 'player-1';
+    final bucket = NotificationTypes.announcementBucketTopic(
+      NotificationTypes.announcementBucketFor(uid),
+    );
+
+    test('a uid always lands in the same bucket, and players spread out', () {
+      expect(
+        NotificationTypes.announcementBucketFor(uid),
+        NotificationTypes.announcementBucketFor(uid),
+      );
+      final buckets = {
+        for (var i = 0; i < 200; i++)
+          NotificationTypes.announcementBucketFor('uid$i'),
+      };
+      expect(buckets, {0, 1, 2, 3, 4});
     });
 
-    test('topicsForSync leaves announcements out when they are off', () {
-      expect(repo.topicsForSync(), [
-        NotificationTypes.topicAnnouncements,
+    test('topicsForSync joins the bucket, then announcements_v2', () {
+      expect(repo.topicsForSync(uid), [
+        bucket,
+        NotificationTypes.topicAnnouncementsV2,
         NotificationTypes.topicAppUpdates,
       ]);
       announcements = false;
-      expect(repo.topicsForSync(), [NotificationTypes.topicAppUpdates]);
+      expect(repo.topicsForSync(uid), [NotificationTypes.topicAppUpdates]);
     });
+
+    test('topicsToLeave drops the legacy topic, and the rest when off', () {
+      expect(repo.topicsToLeave(uid), [NotificationTypes.topicAnnouncements]);
+      announcements = false;
+      expect(repo.topicsToLeave(uid), [
+        NotificationTypes.topicAnnouncements,
+        bucket,
+        NotificationTypes.topicAnnouncementsV2,
+      ]);
+    });
+
+    test(
+      'turning announcements on moves a signed-in device to its bucket',
+      () async {
+        await repo.syncTokenForUser(
+          uid,
+        ); // Firebase isn't up: only notes the uid.
+        await repo.setAnnouncementsSubscribed(true);
+        verifyInOrder([
+          () => client.subscribeToTopic(bucket),
+          () => client.subscribeToTopic(NotificationTypes.topicAnnouncementsV2),
+          () =>
+              client.unsubscribeFromTopic(NotificationTypes.topicAnnouncements),
+        ]);
+      },
+    );
+
+    test(
+      'turning announcements on before sign-in joins the legacy topic',
+      () async {
+        await repo.setAnnouncementsSubscribed(true);
+        verify(
+          () => client.subscribeToTopic(NotificationTypes.topicAnnouncements),
+        ).called(1);
+        verifyNever(
+          () => client.subscribeToTopic(NotificationTypes.topicAnnouncementsV2),
+        );
+      },
+    );
+
+    test(
+      'turning announcements off leaves every announcements topic',
+      () async {
+        await repo.setAnnouncementsSubscribed(false);
+        for (final topic in NotificationTypes.allAnnouncementTopics) {
+          verify(() => client.unsubscribeFromTopic(topic)).called(1);
+        }
+        expect(NotificationTypes.allAnnouncementTopics, hasLength(7));
+      },
+    );
   });
 }
