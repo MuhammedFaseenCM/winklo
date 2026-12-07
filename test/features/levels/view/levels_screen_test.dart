@@ -10,6 +10,8 @@ import 'package:winklo/core/strings/app_strings.dart';
 import 'package:winklo/data/repositories/level_progress_repository_impl.dart';
 import 'package:winklo/data/repositories/levels_game_preference_repository_impl.dart';
 import 'package:winklo/domain/entities/app_user.dart';
+import 'package:winklo/domain/entities/leaderboard_entry.dart';
+import 'package:winklo/domain/entities/leaderboard_period.dart';
 import 'package:winklo/domain/entities/level_world.dart';
 import 'package:winklo/domain/logic/level_catalog.dart';
 import 'package:winklo/domain/repositories/auth_repository.dart';
@@ -21,11 +23,14 @@ import 'package:winklo/domain/repositories/levels_intro_repository.dart';
 import 'package:winklo/domain/usecases/sign_in_with_google.dart';
 import 'package:winklo/domain/usecases/sign_out.dart';
 import 'package:winklo/domain/usecases/submit_level_clear.dart';
+import 'package:winklo/domain/usecases/watch_leaderboard.dart';
 import 'package:winklo/features/auth/cubit/auth_cubit.dart';
 import 'package:winklo/features/dashboard/view/widgets/floating_nav_dock.dart';
 import 'package:winklo/features/levels/view/levels_screen.dart';
 import 'package:winklo/features/levels/view/widgets/level_avatar_pin.dart';
 import 'package:winklo/features/levels/view/widgets/level_node.dart';
+import 'package:winklo/features/levels/view/widgets/levels_board_sheet.dart';
+import 'package:winklo/features/levels/view/widgets/levels_rival_bar.dart';
 
 import '../../../helpers/level_fixtures.dart';
 
@@ -70,7 +75,19 @@ class _Worlds implements LevelWorldRepository {
 
 class _MockIntro extends Mock implements LevelsIntroRepository {}
 
+LeaderboardEntry _entry(String uid, int rank, int stars) => LeaderboardEntry(
+  uid: uid,
+  displayName: uid.toUpperCase(),
+  timeSeconds: 100,
+  updatedAt: DateTime(2026),
+  rank: rank,
+  stars: stars,
+  levelsCleared: 3,
+);
+
 void main() {
+  setUpAll(() => registerFallbackValue(LeaderboardPeriod.levels));
+
   late LevelProgressRepositoryImpl progress;
   late _MockAuth auth;
   late _MockLeaderboard leaderboard;
@@ -111,6 +128,7 @@ void main() {
     Completer<void>? zipGate,
     bool settle = true,
     LevelsIntroRepository? intro,
+    bool board = false,
   }) async {
     final router = GoRouter(
       routes: [
@@ -161,6 +179,10 @@ void main() {
           RepositoryProvider<SubmitLevelClear>.value(value: submit),
           if (intro != null)
             RepositoryProvider<LevelsIntroRepository>.value(value: intro),
+          if (board)
+            RepositoryProvider<WatchLeaderboard>.value(
+              value: WatchLeaderboard(leaderboard),
+            ),
         ],
         child: BlocProvider(
           create: (_) => AuthCubit(
@@ -601,6 +623,49 @@ void main() {
       );
     });
 
+    for (final current in [2, 3, 4, 5, 6, 7, 8]) {
+      testWidgets(
+        "the bottom world's label never peeks half hidden over the rival "
+        'bar (Level $current next)',
+        (tester) async {
+          when(
+            () => leaderboard.watchBoard(
+              gameId: any(named: 'gameId'),
+              period: any(named: 'period'),
+              dayId: any(named: 'dayId'),
+            ),
+          ).thenAnswer((_) => Stream.value([_entry('ann', 1, 9)]));
+          await phone(tester);
+          await clear([for (var n = 1; n < current; n++) n]);
+          await pump(
+            tester,
+            LevelCatalog([levelWorld(1, 12), levelWorld(2, 4, theme: 'metro')]),
+            dock: true,
+            board: true,
+          );
+          final label = tester.getRect(
+            find
+                .ancestor(
+                  of: find.textContaining(AppStrings.levelWorldTitle(1, 'Ink')),
+                  matching: find.byType(Container),
+                )
+                .first,
+          );
+          final bar = tester.getRect(find.byType(LevelsRivalBar));
+          // Either wholly above the bar, or wholly behind it.
+          expect(
+            label.bottom <= bar.top || label.top >= bar.top,
+            isTrue,
+            reason: 'label $label, bar $bar',
+          );
+          // The current level is still well inside the view.
+          final circle = circleOf(tester, current);
+          expect(circle.dy, greaterThan(200));
+          expect(circle.dy, lessThan(bar.top));
+        },
+      );
+    }
+
     Rect nodeRect(WidgetTester tester, int number) => tester.getRect(
       find.byWidgetPredicate(
         (w) => w is LevelNode && w.node.slot.number == number,
@@ -624,6 +689,33 @@ void main() {
         find.text(AppStrings.levelWorldTitle(1, 'Ink')),
       );
       expect(label.bottom, lessThanOrEqualTo(top));
+    });
+
+    testWidgets('the rival bar sits over the dock, Level 1 above both', (
+      tester,
+    ) async {
+      when(
+        () => leaderboard.watchBoard(
+          gameId: any(named: 'gameId'),
+          period: any(named: 'period'),
+          dayId: any(named: 'dayId'),
+        ),
+      ).thenAnswer((_) => Stream.value([_entry('ann', 1, 9)]));
+      await phone(tester);
+      await pump(
+        tester,
+        LevelCatalog([levelWorld(1, 4), levelWorld(2, 3, theme: 'metro')]),
+        dock: true,
+        board: true,
+      );
+      final top = dockTop(tester);
+      final bar = tester.getRect(find.byType(LevelsRivalBar));
+      expect(bar.bottom, lessThanOrEqualTo(top));
+      expect(nodeRect(tester, 1).bottom, lessThanOrEqualTo(bar.top));
+      final label = tester.getRect(
+        find.text(AppStrings.levelWorldTitle(1, 'Ink')),
+      );
+      expect(label.bottom, lessThanOrEqualTo(bar.top));
     });
 
     testWidgets('the current level sits mid-way down the part it leaves', (
@@ -796,6 +888,86 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await pump(tester, zip, pathWords: animals);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('rival bar', () {
+    void boardOf(List<LeaderboardEntry> entries) {
+      when(
+        () => leaderboard.watchBoard(
+          gameId: any(named: 'gameId'),
+          period: any(named: 'period'),
+          dayId: any(named: 'dayId'),
+        ),
+      ).thenAnswer((_) => Stream.value(entries));
+    }
+
+    void signIn() {
+      const user = AppUser(uid: 'me', displayName: 'Me');
+      when(() => auth.currentUser).thenReturn(user);
+      when(() => auth.authStateChanges()).thenAnswer((_) => Stream.value(user));
+    }
+
+    final board = [
+      _entry('ann', 1, 12),
+      _entry('bo', 2, 10),
+      _entry('cy', 3, 9),
+      _entry('di', 4, 8),
+      _entry('riya', 5, 7),
+      _entry('me', 6, 5),
+      _entry('sam', 7, 4),
+    ];
+
+    testWidgets('says your rank and who to pass next', (tester) async {
+      signIn();
+      boardOf(board);
+      await pump(tester, LevelCatalog([levelWorld(1, 3)]), board: true);
+      expect(find.byType(LevelsRivalBar), findsOneWidget);
+      expect(find.text("You're #6 on Zip"), findsOneWidget);
+      expect(find.text('2 stars behind RIYA (#5)'), findsOneWidget);
+    });
+
+    testWidgets('a signed-out player sees who leads', (tester) async {
+      boardOf(board);
+      await pump(tester, LevelCatalog([levelWorld(1, 3)]), board: true);
+      expect(find.text('Zip leaderboard'), findsOneWidget);
+      expect(find.text('ANN leads with 12 stars'), findsOneWidget);
+    });
+
+    testWidgets('no bar without the board', (tester) async {
+      await pump(tester, LevelCatalog([levelWorld(1, 3)]));
+      expect(find.byType(LevelsRivalBar), findsNothing);
+    });
+
+    testWidgets('pulled up, it shows the board and goes on from there', (
+      tester,
+    ) async {
+      signIn();
+      boardOf(board);
+      await pump(tester, LevelCatalog([levelWorld(1, 3)]), board: true);
+      await tester.tap(find.byType(LevelsRivalBar));
+      await tester.pumpAndSettle();
+      expect(find.byType(LevelsBoardSheet), findsOneWidget);
+      // The podium, then you and your neighbours.
+      expect(find.text('ANN'), findsOneWidget);
+      expect(find.text('RIYA'), findsOneWidget);
+      expect(find.text('SAM'), findsOneWidget);
+      expect(find.text(AppStrings.levelsBoardPlay(1)), findsOneWidget);
+      await tester.tap(find.text(AppStrings.levelsBoardFull));
+      await tester.pumpAndSettle();
+      expect(visited, ['/leaderboard?game=zip&board=levels']);
+    });
+
+    testWidgets("its Play opens the current level's sheet", (tester) async {
+      signIn();
+      boardOf(board);
+      await pump(tester, LevelCatalog([levelWorld(1, 3)]), board: true);
+      await tester.tap(find.byType(LevelsRivalBar));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.levelsBoardPlay(1)));
+      await tester.pumpAndSettle();
+      expect(find.byType(LevelsBoardSheet), findsNothing);
+      expect(find.text(AppStrings.levelNumber(1)), findsWidgets);
     });
   });
 }

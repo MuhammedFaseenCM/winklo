@@ -1758,6 +1758,55 @@ final class AppTextMl implements AppText {
   String get levelsStarsToBoard => 'ലെവൽ ലീഡർബോർഡ് തുറക്കുക';
 
   @override
+  String levelsBoardTitle(String game) => '$game ലീഡർബോർഡ്';
+
+  @override
+  String get levelsBoardSubtitle => 'ലെവലുകളിലെ ആകെ നക്ഷത്രങ്ങൾ';
+
+  @override
+  String levelsRivalRank(int rank, String game) => '$game-ൽ നിങ്ങൾ #$rank';
+
+  @override
+  String levelsRivalBehind(int stars, String name, int rank) =>
+      '$name (#$rank)-നെക്കാൾ $stars നക്ഷത്രം പിന്നിൽ';
+
+  @override
+  String levelsRivalLevel(String name, int rank) =>
+      '$name (#$rank)-നൊപ്പം തുല്യ നക്ഷത്രങ്ങൾ';
+
+  @override
+  String levelsRivalAhead(int stars, String name) =>
+      '$name-നെക്കാൾ $stars നക്ഷത്രം മുന്നിൽ';
+
+  @override
+  String get levelsRivalAlone => 'ബോർഡിൽ ഒന്നാമത്';
+
+  @override
+  String levelsRivalBelowTop(int limit) => 'ഇതുവരെ ആദ്യ $limit-ൽ ഇല്ല';
+
+  @override
+  String levelsRivalCutoff(int rank, int stars) => '#$rank-ന് $stars നക്ഷത്രം';
+
+  @override
+  String levelsRivalJoinTitle(String game) => '$game ബോർഡിൽ ചേരൂ';
+
+  @override
+  String levelsRivalLeader(String name, int stars) =>
+      '$stars നക്ഷത്രവുമായി $name മുന്നിൽ';
+
+  @override
+  String get levelsRivalLoading => 'ബോർഡ് ലോഡ് ചെയ്യുന്നു…';
+
+  @override
+  String get levelsRivalOffline => 'ഇപ്പോൾ ബോർഡ് ലോഡ് ചെയ്യാനാകുന്നില്ല';
+
+  @override
+  String get levelsBoardFull => 'മുഴുവൻ ബോർഡ്';
+
+  @override
+  String levelsBoardPlay(int number) => 'ലെവൽ $number കളിക്കൂ';
+
+  @override
   String levelStarsLabel(int stars, int maxStars) =>
       '$maxStars-ൽ $stars നക്ഷത്രം';
 

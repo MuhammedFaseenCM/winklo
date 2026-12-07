@@ -612,6 +612,24 @@ abstract interface class AppText {
   /// Semantics label of the Levels tab's star total, which opens the Levels
   /// leaderboard.
   String get levelsStarsToBoard;
+
+  /// The Levels tab's rival bar and board sheet (the Levels leaderboard of
+  /// the game on show).
+  String levelsBoardTitle(String game);
+  String get levelsBoardSubtitle;
+  String levelsRivalRank(int rank, String game);
+  String levelsRivalBehind(int stars, String name, int rank);
+  String levelsRivalLevel(String name, int rank);
+  String levelsRivalAhead(int stars, String name);
+  String get levelsRivalAlone;
+  String levelsRivalBelowTop(int limit);
+  String levelsRivalCutoff(int rank, int stars);
+  String levelsRivalJoinTitle(String game);
+  String levelsRivalLeader(String name, int stars);
+  String get levelsRivalLoading;
+  String get levelsRivalOffline;
+  String get levelsBoardFull;
+  String levelsBoardPlay(int number);
   String levelStarsLabel(int stars, int maxStars);
   String get levelAllDone;
   String get levelStarGoals;

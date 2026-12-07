@@ -1688,6 +1688,57 @@ final class AppTextEn implements AppText {
   String get levelsStarsToBoard => 'Open the Levels leaderboard';
 
   @override
+  String levelsBoardTitle(String game) => '$game leaderboard';
+
+  @override
+  String get levelsBoardSubtitle => 'All-time stars in Levels';
+
+  @override
+  String levelsRivalRank(int rank, String game) => "You're #$rank on $game";
+
+  @override
+  String levelsRivalBehind(int stars, String name, int rank) => stars == 1
+      ? '1 star behind $name (#$rank)'
+      : '$stars stars behind $name (#$rank)';
+
+  @override
+  String levelsRivalLevel(String name, int rank) =>
+      'Level on stars with $name (#$rank)';
+
+  @override
+  String levelsRivalAhead(int stars, String name) =>
+      stars == 1 ? '1 star ahead of $name' : '$stars stars ahead of $name';
+
+  @override
+  String get levelsRivalAlone => 'Top of the board';
+
+  @override
+  String levelsRivalBelowTop(int limit) => 'Not in the top $limit yet';
+
+  @override
+  String levelsRivalCutoff(int rank, int stars) =>
+      stars == 1 ? '#$rank has 1 star' : '#$rank has $stars stars';
+
+  @override
+  String levelsRivalJoinTitle(String game) => 'Join the $game board';
+
+  @override
+  String levelsRivalLeader(String name, int stars) =>
+      stars == 1 ? '$name leads with 1 star' : '$name leads with $stars stars';
+
+  @override
+  String get levelsRivalLoading => 'Loading the board…';
+
+  @override
+  String get levelsRivalOffline => "Can't load the board right now";
+
+  @override
+  String get levelsBoardFull => 'Full board';
+
+  @override
+  String levelsBoardPlay(int number) => 'Play level $number';
+
+  @override
   String levelStarsLabel(int stars, int maxStars) =>
       '$stars of $maxStars stars';
 
