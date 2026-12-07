@@ -24,13 +24,6 @@ abstract final class EngagementPlanner {
     WeeklyRecap? recap,
   }) {
     return [
-      if (settings.dailyReadyEnabled)
-        DailyReadyReminder(
-          when: EngagementNotificationSchedule.nextDailyAt(
-            settings.dailyReadyMinutes,
-            now: now,
-          ),
-        ),
       if (settings.streakAtRiskEnabled)
         ...streakReminders(
           games: games,

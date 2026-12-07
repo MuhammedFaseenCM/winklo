@@ -71,24 +71,23 @@ void main() {
     'each reminder toggle is saved through SaveReminderSettings',
     build: build,
     act: (cubit) async {
-      await cubit.setDailyReady(false);
       await cubit.setStreakAtRisk(false);
       await cubit.setWeeklyRecap(false);
       await cubit.setAnnouncements(false);
     },
     verify: (cubit) {
       const off = ReminderSettings(
-        dailyReadyEnabled: false,
         streakAtRiskEnabled: false,
         weeklyRecapEnabled: false,
         announcementsEnabled: false,
       );
       expect(cubit.state.reminders, off);
       verify(
-        () => save(const ReminderSettings(dailyReadyEnabled: false)),
+        () => save(const ReminderSettings(streakAtRiskEnabled: false)),
       ).called(1);
       verify(() => save(off)).called(1);
-      verify(() => save(any())).called(2);
+      // Three toggles: the first and last are checked above.
+      verify(() => save(any())).called(1);
     },
   );
 
@@ -96,11 +95,10 @@ void main() {
     'times are saved, clamped to the day',
     build: build,
     act: (cubit) async {
-      await cubit.setDailyReadyTime(7 * 60 + 30);
+      await cubit.setStreakReminderTime(7 * 60 + 30);
       await cubit.setStreakReminderTime(99999);
     },
     verify: (cubit) {
-      expect(cubit.state.reminders.dailyReadyMinutes, 7 * 60 + 30);
       expect(cubit.state.reminders.streakReminderMinutes, 24 * 60 - 1);
       verify(() => save(any())).called(2);
     },
@@ -110,8 +108,8 @@ void main() {
     'an unchanged value saves nothing',
     build: build,
     act: (cubit) async {
-      await cubit.setDailyReady(true);
-      await cubit.setDailyReadyTime(8 * 60);
+      await cubit.setStreakAtRisk(true);
+      await cubit.setStreakReminderTime(21 * 60);
     },
     expect: () => <SettingsState>[],
     verify: (_) => verifyNever(() => save(any())),

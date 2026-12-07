@@ -445,8 +445,6 @@ abstract final class AppStrings {
   static String get pathWordsTab => _t.pathWordsTab;
 
   // Notifications
-  static String get notifDailyReadyTitle => _t.notifDailyReadyTitle;
-  static String get notifDailyReadyBody => _t.notifDailyReadyBody;
   static String get notifStreakAtRiskTitle => _t.notifStreakAtRiskTitle;
 
   // Habit: freezes, reminders, weekly recap, home-screen widget, Settings
@@ -491,8 +489,6 @@ abstract final class AppStrings {
       _t.settingsLanguageSystemHint(language);
   static String get languageEnglish => _t.languageEnglish;
   static String get languageMalayalam => _t.languageMalayalam;
-  static String get settingsDailyReady => _t.settingsDailyReady;
-  static String get settingsDailyReadyHint => _t.settingsDailyReadyHint;
   static String get settingsStreakAtRisk => _t.settingsStreakAtRisk;
   static String get settingsStreakAtRiskHint => _t.settingsStreakAtRiskHint;
   static String get settingsWeeklyRecap => _t.settingsWeeklyRecap;

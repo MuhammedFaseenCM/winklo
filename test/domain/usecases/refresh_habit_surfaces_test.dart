@@ -106,9 +106,9 @@ void main() {
     final streak = reminders.whereType<StreakAtRiskReminder>().first;
     expect(streak.gameId, GameIds.zip);
     expect(streak.days, 12);
-    expect(streak.when, DateTime(2026, 10, 15, 20));
+    expect(streak.when, DateTime(2026, 10, 15, 21));
     final recap = reminders.whereType<WeeklyRecapReminder>().single;
-    expect(recap.when, DateTime(2026, 10, 18, 19));
+    expect(recap.when, DateTime(2026, 10, 18, 20, 30));
     expect(recap.recap.weekStartId, '20261012');
     expect(recap.recap.cleared, 1);
     expect(recap.recap.streakDays, 12);
@@ -147,7 +147,6 @@ void main() {
   test('uses the saved reminder settings', () async {
     when(() => settings.reminders).thenReturn(
       const ReminderSettings(
-        dailyReadyEnabled: false,
         streakAtRiskEnabled: false,
         weeklyRecapEnabled: false,
       ),

@@ -1,6 +1,5 @@
 /// Notification type / topic / local schedule id constants.
 abstract final class NotificationTypes {
-  static const dailyReady = 'daily_ready';
   static const streakAtRisk = 'streak_at_risk';
   static const weeklyRecap = 'weekly_recap';
   static const announcement = 'announcement';
@@ -40,6 +39,9 @@ abstract final class NotificationTypes {
     for (var b = 0; b < announcementBuckets; b++) announcementBucketTopic(b),
   ];
 
+  /// The morning "Today's puzzles are ready" reminder of app versions up to
+  /// 1.3.1. No longer scheduled (the automatic morning push covers it), but
+  /// still cancelled with the rest, so an update clears it from the device.
   static const scheduleIdDailyReady = 1001;
 
   /// Tonight's streak reminder (or the next evening's, when tonight has
@@ -58,7 +60,12 @@ abstract final class NotificationTypes {
     scheduleIdStreakAtRiskTomorrow,
   ];
 
-  /// Defaults; players choose their own times in Settings.
-  static const dailyReadyHour = 8;
-  static const streakAtRiskHour = 20;
+  /// Default; players choose their own time in Settings. An hour after the
+  /// automatic evening push (20:00 in India), so the two don't land
+  /// together.
+  static const streakAtRiskHour = 21;
+
+  /// The default up to app 1.3.1; a player still on it moves to
+  /// [streakAtRiskHour] (SettingsRepositoryImpl).
+  static const legacyStreakAtRiskHour = 20;
 }

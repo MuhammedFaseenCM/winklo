@@ -14,27 +14,6 @@ sealed class EngagementReminder {
   bool get repeatsDaily => false;
 }
 
-/// "Today’s puzzles are ready", every day at the chosen time.
-final class DailyReadyReminder extends EngagementReminder {
-  const DailyReadyReminder({required super.when});
-
-  @override
-  int get id => NotificationTypes.scheduleIdDailyReady;
-
-  @override
-  String get type => NotificationTypes.dailyReady;
-
-  @override
-  bool get repeatsDaily => true;
-
-  @override
-  bool operator ==(Object other) =>
-      other is DailyReadyReminder && other.when == when;
-
-  @override
-  int get hashCode => when.hashCode;
-}
-
 /// "Your 12-day Zip streak ends at midnight" (and [others] more).
 final class StreakAtRiskReminder extends EngagementReminder {
   const StreakAtRiskReminder({

@@ -384,8 +384,6 @@ abstract interface class AppText {
   String get pathWordsTab;
 
   // Notifications
-  String get notifDailyReadyTitle;
-  String get notifDailyReadyBody;
   String get notifStreakAtRiskTitle;
 
   // Habit: freezes, reminders, weekly recap, home-screen widget, Settings
@@ -431,8 +429,6 @@ abstract interface class AppText {
   /// Each language is named in its own script, whatever the app shows.
   String get languageEnglish;
   String get languageMalayalam;
-  String get settingsDailyReady;
-  String get settingsDailyReadyHint;
   String get settingsStreakAtRisk;
   String get settingsStreakAtRiskHint;
   String get settingsWeeklyRecap;

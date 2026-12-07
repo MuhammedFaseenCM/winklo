@@ -2,29 +2,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:winklo/domain/entities/reminder_settings.dart';
 
 void main() {
-  test('defaults: everything on, 08:00 and 20:00', () {
+  test('defaults: everything on, the streak reminder at 21:00', () {
     const settings = ReminderSettings();
-    expect(settings.dailyReadyEnabled, isTrue);
     expect(settings.streakAtRiskEnabled, isTrue);
     expect(settings.weeklyRecapEnabled, isTrue);
     expect(settings.announcementsEnabled, isTrue);
-    expect(settings.dailyReadyMinutes, 8 * 60);
-    expect(settings.streakReminderMinutes, 20 * 60);
+    // An hour after the automatic evening push (20:00 in India).
+    expect(settings.streakReminderMinutes, 21 * 60);
   });
 
-  test('the weekly recap is an hour before the streak reminder', () {
-    expect(const ReminderSettings().weeklyRecapMinutes, 19 * 60);
+  test('the weekly recap is half an hour before the streak reminder', () {
+    // 20:30: clear of the automatic 20:00 push.
+    expect(const ReminderSettings().weeklyRecapMinutes, 20 * 60 + 30);
     expect(
       const ReminderSettings(
-        streakReminderMinutes: 21 * 60 + 30,
+        streakReminderMinutes: 22 * 60 + 15,
       ).weeklyRecapMinutes,
-      20 * 60 + 30,
+      21 * 60 + 45,
     );
   });
 
-  test('a streak time before 01:00 puts the recap at 00:00', () {
+  test('a streak time before 00:30 puts the recap at 00:00', () {
     expect(
-      const ReminderSettings(streakReminderMinutes: 30).weeklyRecapMinutes,
+      const ReminderSettings(streakReminderMinutes: 10).weeklyRecapMinutes,
       0,
     );
   });
@@ -39,11 +39,11 @@ void main() {
     const settings = ReminderSettings();
     final changed = settings.copyWith(
       weeklyRecapEnabled: false,
-      dailyReadyMinutes: 9 * 60,
+      streakReminderMinutes: 22 * 60,
     );
     expect(changed.weeklyRecapEnabled, isFalse);
-    expect(changed.dailyReadyMinutes, 9 * 60);
-    expect(changed.streakReminderMinutes, settings.streakReminderMinutes);
+    expect(changed.streakReminderMinutes, 22 * 60);
+    expect(changed.streakAtRiskEnabled, settings.streakAtRiskEnabled);
     expect(changed, isNot(settings));
     expect(settings.copyWith(), settings);
     expect(settings.copyWith().hashCode, settings.hashCode);
