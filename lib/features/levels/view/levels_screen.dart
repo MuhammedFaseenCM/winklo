@@ -11,21 +11,30 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/zip_ui.dart';
+import '../../../domain/entities/leaderboard_period.dart';
 import '../../../domain/game_ids.dart';
+import '../../../domain/leaderboard_limits.dart';
 import '../../../domain/logic/level_map.dart';
 import '../../../domain/repositories/auth_repository.dart';
 import '../../../domain/repositories/leaderboard_repository.dart';
+import '../../../domain/repositories/league_repository.dart';
 import '../../../domain/repositories/level_progress_repository.dart';
 import '../../../domain/repositories/level_world_repository.dart';
 import '../../../domain/repositories/levels_game_preference_repository.dart';
 import '../../../domain/repositories/levels_intro_repository.dart';
 import '../../../domain/usecases/submit_level_clear.dart';
+import '../../../domain/usecases/watch_leaderboard.dart';
+import '../../leaderboard/cubit/leaderboard_cubit.dart';
+import '../../leaderboard/cubit/leaderboard_state.dart';
 import '../cubit/level_map_cubit.dart';
 import '../logic/level_map_layout.dart';
+import '../logic/levels_rival.dart';
 import 'widgets/level_avatar_pin.dart';
 import 'widgets/level_node.dart';
 import 'widgets/level_path_painter.dart';
 import 'widgets/level_sheet.dart';
+import 'widgets/levels_board_sheet.dart';
+import 'widgets/levels_rival_bar.dart';
 import 'widgets/world_backdrop_painter.dart';
 
 /// The Levels tab: one game's levels on a winding map, switched in the
@@ -121,17 +130,35 @@ class _LevelsScreenState extends State<LevelsScreen> {
     final openLevelId = _openLevelId;
     final still = MediaQuery.disableAnimationsOf(context);
     final generation = _generation;
-    final map = BlocProvider(
-      // A fresh cubit, scroll position and placement for each game.
+    // The game's Levels board, for the rival bar; none without the use case
+    // (some tests).
+    final watchLeaderboard = context.read<WatchLeaderboard?>();
+    final game = _game;
+    final map = MultiBlocProvider(
+      // Fresh cubits, scroll position and placement for each game.
       key: ValueKey((_game, generation)),
-      create: (context) => LevelMapCubit(
-        worlds: context.read<LevelWorldRepository>(),
-        progress: context.read<LevelProgressRepository>(),
-        leaderboard: context.read<LeaderboardRepository>(),
-        submitLevelClear: context.read<SubmitLevelClear>(),
-        game: _game,
-      )..load(),
+      providers: [
+        BlocProvider(
+          create: (context) => LevelMapCubit(
+            worlds: context.read<LevelWorldRepository>(),
+            progress: context.read<LevelProgressRepository>(),
+            leaderboard: context.read<LeaderboardRepository>(),
+            submitLevelClear: context.read<SubmitLevelClear>(),
+            game: game,
+          )..load(),
+        ),
+        if (watchLeaderboard != null)
+          BlocProvider(
+            create: (context) => LeaderboardCubit(
+              watchLeaderboard: watchLeaderboard,
+              authRepository: context.read<AuthRepository>(),
+              leagueRepository: context.read<LeagueRepository?>(),
+              initialGameId: game,
+            )..selectBoard(LeaderboardPeriod.levels),
+          ),
+      ],
       child: _LevelsView(
+        hasBoard: watchLeaderboard != null,
         game: _game,
         onStars: (stars, maxStars) => _onStars(generation, stars, maxStars),
         isShown: () => mounted && generation == _generation,
@@ -214,12 +241,15 @@ class _LevelsScreenState extends State<LevelsScreen> {
 
 class _LevelsView extends StatefulWidget {
   const _LevelsView({
+    required this.hasBoard,
     required this.game,
     required this.onStars,
     required this.isShown,
     this.openLevelId,
   });
 
+  /// A [LeaderboardCubit] is above: the rival bar shows over the dock.
+  final bool hasBoard;
   final String game;
   final void Function(int? stars, int? maxStars) onStars;
 
@@ -291,9 +321,12 @@ class _LevelsViewState extends State<_LevelsView> {
   }
 
   /// [offset], scrolled down just enough that the focused level's world
-  /// label (centred on its gate, below the level) clears the dock, while
-  /// the level itself stays well inside the view. The bottom world's label
-  /// already sits above the dock.
+  /// label (centred on its gate, below the level) clears the dock and the
+  /// rival bar, while the level itself stays well inside the view. The
+  /// bottom world's label sits just above them at the map's bottom edge:
+  /// it's only scrolled clear when it would peek out half hidden, never
+  /// when it's out of sight anyway (a level far up its world stays
+  /// mid-way).
   double _clearOfDock(
     LevelMapLayout layout,
     Offset focus,
@@ -303,13 +336,19 @@ class _LevelsViewState extends State<_LevelsView> {
     final index = layout.bands.indexWhere(
       (band) => band.rect.top <= focus.dy && focus.dy <= band.rect.bottom,
     );
-    if (index <= 0) return offset;
+    if (index < 0) return offset;
     // About half a two-line label, plus a little air.
     const labelHalf = 30.0;
     const gap = 8.0;
-    final labelBottom = layout.bands[index].gateY + labelHalf;
+    final labelBottom = index == 0
+        // _worldLabel puts it 12 above the bottom inset.
+        ? layout.size.height - layout.bottomInset - 12
+        : layout.bands[index].gateY + labelHalf;
     final visibleBottom = layout.size.height - offset - layout.bottomInset;
     if (labelBottom + gap <= visibleBottom) return offset;
+    if (index == 0 && labelBottom - labelHalf * 2 >= visibleBottom) {
+      return offset;
+    }
     final wanted = layout.size.height - labelBottom - gap - layout.bottomInset;
     // Never so far that the level nears the top of the view.
     final floor = layout.size.height - viewport - focus.dy + 72;
@@ -365,19 +404,23 @@ class _LevelsViewState extends State<_LevelsView> {
 
   Widget _map(BuildContext context, LevelMap map) {
     final user = context.read<AuthRepository>().currentUser;
+    final dock = MediaQuery.paddingOf(context).bottom;
     return LayoutBuilder(
       builder: (context, constraints) {
         final layout = LevelMapLayout.of(
           map,
           constraints.maxWidth,
           minHeight: constraints.maxHeight,
-          bottomInset: MediaQuery.paddingOf(context).bottom,
+          // The levels stay clear of the rival bar too.
+          bottomInset: widget.hasBoard
+              ? dock + LevelsRivalBar.height + _barGap * 2
+              : dock,
         );
         _place(map, layout, constraints.maxHeight);
         final current = map.currentId == null
             ? null
             : layout.centers[map.currentId];
-        return SingleChildScrollView(
+        final scroll = SingleChildScrollView(
           controller: _scroll,
           reverse: true,
           child: SizedBox.fromSize(
@@ -426,7 +469,63 @@ class _LevelsViewState extends State<_LevelsView> {
             ),
           ),
         );
+        if (!widget.hasBoard) return scroll;
+        return Stack(
+          children: [
+            Positioned.fill(child: scroll),
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: dock + _barGap,
+              child: _rivalBar(map),
+            ),
+          ],
+        );
       },
+    );
+  }
+
+  /// The gap between the rival bar and the dock (and above the bar, for
+  /// the levels).
+  static const _barGap = 8.0;
+
+  Widget _rivalBar(LevelMap map) {
+    return BlocBuilder<LeaderboardCubit, LeaderboardState>(
+      builder: (context, state) {
+        final rival = LevelsRival.of(
+          loading: state.status == LeaderboardStatus.loading,
+          failed: state.status == LeaderboardStatus.failure,
+          entries: state.entries,
+          uid: state.currentUid,
+          scoped: state.leagueId != null,
+          limit: leaderboardDailyLimit,
+        );
+        return LevelsRivalBar(
+          rival: rival,
+          gameTitle: AppStrings.gameTitle(widget.game),
+          hasLocalStars: map.stars > 0,
+          onOpen: () => _openBoard(map),
+        );
+      },
+    );
+  }
+
+  /// The rival bar pulled up; its Play goes to the current level.
+  void _openBoard(LevelMap map) {
+    if (!widget.isShown()) return;
+    final current = map.currentId == null ? null : map.node(map.currentId!);
+    unawaited(
+      showLevelsBoardSheet(
+        context,
+        cubit: context.read<LeaderboardCubit>(),
+        gameId: widget.game,
+        playNumber: current?.slot.number,
+        onPlay: current == null
+            ? null
+            : () {
+                if (mounted) _onTap(map, current);
+              },
+      ),
     );
   }
 

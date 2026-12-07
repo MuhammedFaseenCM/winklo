@@ -696,6 +696,28 @@ abstract final class AppStrings {
   static String get levelReplay => _t.levelReplay;
   static String get levelSheetNotOnBoard => _t.levelSheetNotOnBoard;
   static String get levelsStarsToBoard => _t.levelsStarsToBoard;
+  static String levelsBoardTitle(String game) => _t.levelsBoardTitle(game);
+  static String get levelsBoardSubtitle => _t.levelsBoardSubtitle;
+  static String levelsRivalRank(int rank, String game) =>
+      _t.levelsRivalRank(rank, game);
+  static String levelsRivalBehind(int stars, String name, int rank) =>
+      _t.levelsRivalBehind(stars, name, rank);
+  static String levelsRivalLevel(String name, int rank) =>
+      _t.levelsRivalLevel(name, rank);
+  static String levelsRivalAhead(int stars, String name) =>
+      _t.levelsRivalAhead(stars, name);
+  static String get levelsRivalAlone => _t.levelsRivalAlone;
+  static String levelsRivalBelowTop(int limit) => _t.levelsRivalBelowTop(limit);
+  static String levelsRivalCutoff(int rank, int stars) =>
+      _t.levelsRivalCutoff(rank, stars);
+  static String levelsRivalJoinTitle(String game) =>
+      _t.levelsRivalJoinTitle(game);
+  static String levelsRivalLeader(String name, int stars) =>
+      _t.levelsRivalLeader(name, stars);
+  static String get levelsRivalLoading => _t.levelsRivalLoading;
+  static String get levelsRivalOffline => _t.levelsRivalOffline;
+  static String get levelsBoardFull => _t.levelsBoardFull;
+  static String levelsBoardPlay(int number) => _t.levelsBoardPlay(number);
   static String levelStarsLabel(int stars, int maxStars) =>
       _t.levelStarsLabel(stars, maxStars);
   static String get levelAllDone => _t.levelAllDone;

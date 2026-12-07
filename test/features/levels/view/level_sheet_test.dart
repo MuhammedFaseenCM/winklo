@@ -13,6 +13,9 @@ import 'package:winklo/domain/usecases/sign_out.dart';
 import 'package:winklo/features/auth/cubit/auth_cubit.dart';
 import 'package:winklo/domain/entities/level_world.dart';
 import 'package:winklo/domain/repositories/levels_intro_repository.dart';
+import 'package:winklo/core/theme/app_icons.dart';
+import 'package:winklo/core/widgets/app_icon.dart';
+import 'package:winklo/core/widgets/level_goals.dart';
 import 'package:winklo/features/levels/view/widgets/level_sheet.dart';
 
 import '../../../helpers/level_fixtures.dart';
@@ -191,6 +194,38 @@ void main() {
       await openSheet(tester, 'zip_1_01');
       expect(line, findsNothing);
     });
+  });
+
+  testWidgets("the goals' stars line up when a label wraps", (tester) async {
+    await tester.binding.setSurfaceSize(const Size(620, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await openSheet(tester, 'zip_1_02');
+    final stars = find.descendant(
+      of: find.byType(LevelGoalTile),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is AppIcon &&
+            (w.icon == AppIcons.star || w.icon == AppIcons.starOutline),
+      ),
+    );
+    final ys = [
+      for (final e in stars.evaluate())
+        tester.getCenter(find.byWidget(e.widget)).dy,
+    ];
+    expect(ys, hasLength(3));
+    // "Clear the board" takes two lines here; the others one.
+    final labels = [
+      for (final t
+          in find
+              .descendant(
+                of: find.byType(LevelGoalTile),
+                matching: find.byType(Text),
+              )
+              .evaluate())
+        tester.getSize(find.byWidget(t.widget)).height,
+    ];
+    expect(labels.toSet().length, greaterThan(1), reason: '$labels');
+    expect(ys.toSet(), hasLength(1), reason: '$ys');
   });
 
   testWidgets('large text opens without an exception', (tester) async {

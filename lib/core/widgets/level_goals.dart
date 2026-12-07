@@ -17,7 +17,8 @@ enum LevelGoalStatus { open, earned, lost }
 /// One star goal: its icon, what it asks, and a star that fills when earned.
 ///
 /// [compact] is the in-game pill (one line, beside its two siblings above the
-/// board); otherwise the taller tile of the level sheet.
+/// board); otherwise the taller tile of the level sheet, which needs a
+/// bounded height (the sheet's [IntrinsicHeight] row gives it one).
 class LevelGoalTile extends StatelessWidget {
   const LevelGoalTile({
     super.key,
@@ -136,7 +137,12 @@ class LevelGoalTile extends StatelessWidget {
               child: AppIcon(_icon, size: 20, color: accent),
             ),
             const SizedBox(height: 8),
-            text,
+            // The label takes the room a taller sibling leaves (the sheet
+            // stretches the tiles to one height), so every star sits on
+            // the tiles' bottom line whether its label wraps or not.
+            Expanded(
+              child: Align(alignment: Alignment.topCenter, child: text),
+            ),
             const SizedBox(height: 6),
             star,
           ],
