@@ -13,7 +13,7 @@ void main() {
   const today = '20261015';
   const yesterday = '20261014';
   final morning = DateTime(2026, 10, 15, 9);
-  final lateEvening = DateTime(2026, 10, 15, 21);
+  final lateEvening = DateTime(2026, 10, 15, 22);
 
   GameHabitStatus game(
     String gameId, {
@@ -55,29 +55,12 @@ void main() {
   List<StreakAtRiskReminder> streakReminders(List<EngagementReminder> all) =>
       all.whereType<StreakAtRiskReminder>().toList();
 
-  group('daily ready', () {
-    test('repeats daily at the chosen time', () {
-      final reminders = plan(
-        settings: const ReminderSettings(dailyReadyMinutes: 7 * 60 + 15),
-        now: DateTime(2026, 10, 15, 6),
-      );
-      final daily = reminders.whereType<DailyReadyReminder>().single;
-      expect(daily.when, DateTime(2026, 10, 15, 7, 15));
-      expect(daily.repeatsDaily, isTrue);
-      expect(daily.id, NotificationTypes.scheduleIdDailyReady);
-    });
-
-    test('moves to tomorrow once today’s time has passed', () {
-      final daily = plan().whereType<DailyReadyReminder>().single;
-      expect(daily.when, DateTime(2026, 10, 16, 8));
-    });
-
-    test('off schedules nothing', () {
-      final reminders = plan(
-        settings: const ReminderSettings(dailyReadyEnabled: false),
-      );
-      expect(reminders.whereType<DailyReadyReminder>(), isEmpty);
-    });
+  test('no morning reminder: the automatic morning push covers it', () {
+    final reminders = plan(now: DateTime(2026, 10, 15, 6));
+    expect(
+      reminders.map((r) => r.id),
+      isNot(contains(NotificationTypes.scheduleIdDailyReady)),
+    );
   });
 
   group('streak at risk', () {
@@ -93,7 +76,7 @@ void main() {
       );
       final tonight = reminders.first;
       expect(tonight.id, NotificationTypes.scheduleIdStreakAtRisk);
-      expect(tonight.when, DateTime(2026, 10, 15, 20));
+      expect(tonight.when, DateTime(2026, 10, 15, 21));
       expect(tonight.gameId, GameIds.zip);
       expect(tonight.days, 12);
       expect(tonight.others, 1);
@@ -169,7 +152,7 @@ void main() {
       );
       final tomorrow = reminders.single;
       expect(tomorrow.id, NotificationTypes.scheduleIdStreakAtRiskTomorrow);
-      expect(tomorrow.when, DateTime(2026, 10, 16, 20));
+      expect(tomorrow.when, DateTime(2026, 10, 16, 21));
       expect(tomorrow.gameId, GameIds.zip);
       expect(tomorrow.days, 9);
       expect(tomorrow.others, 1);
@@ -188,9 +171,9 @@ void main() {
       expect(reminders, hasLength(2));
       // Tonight: Zip (12). Tomorrow, if today passes unplayed: Zip carried by
       // its freeze and Path Words, cleared today.
-      expect(reminders[0].when, DateTime(2026, 10, 15, 20));
+      expect(reminders[0].when, DateTime(2026, 10, 15, 21));
       expect((reminders[0].gameId, reminders[0].others), (GameIds.zip, 0));
-      expect(reminders[1].when, DateTime(2026, 10, 16, 20));
+      expect(reminders[1].when, DateTime(2026, 10, 16, 21));
       expect((reminders[1].gameId, reminders[1].others), (GameIds.zip, 1));
     });
 
@@ -207,7 +190,7 @@ void main() {
       );
       // Zip has no freeze, so it would be gone by tomorrow.
       final tomorrow = reminders.single;
-      expect(tomorrow.when, DateTime(2026, 10, 16, 20));
+      expect(tomorrow.when, DateTime(2026, 10, 16, 21));
       expect(tomorrow.gameId, GameIds.pathWords);
       expect(tomorrow.days, 3);
       expect(tomorrow.others, 0);
@@ -230,7 +213,7 @@ void main() {
     test('uses the chosen time', () {
       final reminders = streakReminders(
         plan(
-          settings: const ReminderSettings(streakReminderMinutes: 21 * 60 + 30),
+          settings: const ReminderSettings(streakReminderMinutes: 22 * 60 + 30),
           now: lateEvening,
           games: [
             game(GameIds.zip, current: 2, last: yesterday),
@@ -239,7 +222,7 @@ void main() {
           ],
         ),
       );
-      expect(reminders.first.when, DateTime(2026, 10, 15, 21, 30));
+      expect(reminders.first.when, DateTime(2026, 10, 15, 22, 30));
     });
 
     test('off schedules none', () {
@@ -266,9 +249,9 @@ void main() {
       streakDays: 5,
     );
 
-    test('next Sunday an hour before the streak time', () {
+    test('next Sunday half an hour before the streak time', () {
       final weekly = plan(recap: recap).whereType<WeeklyRecapReminder>().single;
-      expect(weekly.when, DateTime(2026, 10, 18, 19));
+      expect(weekly.when, DateTime(2026, 10, 18, 20, 30));
       expect(weekly.recap, recap);
       expect(weekly.id, NotificationTypes.scheduleIdWeeklyRecap);
       expect(weekly.repeatsDaily, isFalse);
@@ -278,16 +261,16 @@ void main() {
       expect(
         EngagementPlanner.nextWeeklyRecapAt(
           const ReminderSettings(),
-          DateTime(2026, 10, 18, 19, 5),
+          DateTime(2026, 10, 18, 20, 35),
         ),
-        DateTime(2026, 10, 25, 19),
+        DateTime(2026, 10, 25, 20, 30),
       );
     });
 
-    test('a 00:30 streak time puts the recap at 00:00 Sunday', () {
+    test('a 00:10 streak time puts the recap at 00:00 Sunday', () {
       expect(
         EngagementPlanner.nextWeeklyRecapAt(
-          const ReminderSettings(streakReminderMinutes: 30),
+          const ReminderSettings(streakReminderMinutes: 10),
           morning,
         ),
         DateTime(2026, 10, 18),
@@ -326,11 +309,14 @@ void main() {
         possible: 21,
       ),
     );
-    expect(reminders, hasLength(4));
-    expect(reminders.map((r) => r.id).toSet(), hasLength(4));
+    expect(reminders, hasLength(3));
+    expect(reminders.map((r) => r.id).toSet(), hasLength(3));
+    // Every id is cancelled on refresh; the older versions' morning
+    // reminder only ever is.
     expect(
       reminders.map((r) => r.id).toSet(),
-      NotificationTypes.engagementScheduleIds.toSet(),
+      {...NotificationTypes.engagementScheduleIds}
+        ..remove(NotificationTypes.scheduleIdDailyReady),
     );
   });
 }

@@ -15,16 +15,6 @@ abstract final class EngagementNotificationSchedule {
     );
   }
 
-  /// The next time the clock shows [minutes]: today if it is still ahead,
-  /// otherwise tomorrow.
-  static DateTime nextDailyAt(int minutes, {DateTime? now}) {
-    final clock = now ?? DateTime.now();
-    final today = atMinutes(clock, minutes);
-    return today.isAfter(clock)
-        ? today
-        : atMinutes(clock, minutes, dayOffset: 1);
-  }
-
   /// The next [weekday] (`DateTime.monday`…`DateTime.sunday`) at [minutes]:
   /// today when it is that day and the time is still ahead.
   static DateTime nextWeekdayAt(int weekday, int minutes, {DateTime? now}) {

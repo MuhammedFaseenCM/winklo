@@ -268,10 +268,6 @@ class NotificationRepositoryImpl implements NotificationRepository {
   static ({String title, String body}) engagementCopy(
     EngagementReminder reminder,
   ) => switch (reminder) {
-    DailyReadyReminder() => (
-      title: AppStrings.notifDailyReadyTitle,
-      body: AppStrings.notifDailyReadyBody,
-    ),
     StreakAtRiskReminder(:final gameId, :final days, :final others) => (
       title: AppStrings.notifStreakAtRiskTitle,
       body: AppStrings.notifStreakEndsTonight(gameId, days, others: others),

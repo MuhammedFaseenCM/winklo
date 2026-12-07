@@ -1086,13 +1086,6 @@ final class AppTextMl implements AppText {
 
   // Notifications
   @override
-  String get notifDailyReadyTitle => 'ഇന്നത്തെ പസിലുകൾ റെഡി';
-
-  @override
-  String get notifDailyReadyBody =>
-      'സ്ട്രീക്ക് തുടരാൻ Zip, Path Words, Sudoku കളിക്കൂ.';
-
-  @override
   String get notifStreakAtRiskTitle => 'സ്ട്രീക്ക് അപകടത്തിൽ';
 
   // Habit: freezes, reminders, weekly recap, home-screen widget, Settings
@@ -1213,12 +1206,6 @@ final class AppTextMl implements AppText {
 
   @override
   String get languageMalayalam => 'മലയാളം';
-
-  @override
-  String get settingsDailyReady => 'പസിലുകൾ റെഡി';
-
-  @override
-  String get settingsDailyReadyHint => 'ഇന്നത്തെ പസിലുകൾ എത്തുമ്പോൾ';
 
   @override
   String get settingsStreakAtRisk => 'സ്ട്രീക്ക് അപകടത്തിൽ';

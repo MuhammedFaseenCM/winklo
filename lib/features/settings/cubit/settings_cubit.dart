@@ -30,9 +30,6 @@ class SettingsCubit extends Cubit<SettingsState> {
     await _settings.setVibrationEnabled(enabled);
   }
 
-  Future<void> setDailyReady(bool enabled) =>
-      _update(state.reminders.copyWith(dailyReadyEnabled: enabled));
-
   Future<void> setStreakAtRisk(bool enabled) =>
       _update(state.reminders.copyWith(streakAtRiskEnabled: enabled));
 
@@ -41,13 +38,6 @@ class SettingsCubit extends Cubit<SettingsState> {
 
   Future<void> setAnnouncements(bool enabled) =>
       _update(state.reminders.copyWith(announcementsEnabled: enabled));
-
-  /// [minutes] after midnight.
-  Future<void> setDailyReadyTime(int minutes) => _update(
-    state.reminders.copyWith(
-      dailyReadyMinutes: ReminderSettings.clampMinutes(minutes),
-    ),
-  );
 
   /// [minutes] after midnight.
   Future<void> setStreakReminderTime(int minutes) => _update(

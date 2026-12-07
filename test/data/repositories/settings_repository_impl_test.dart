@@ -42,20 +42,21 @@ void main() {
     );
   }
 
-  test('reminders default to everything on at 08:00 and 20:00', () async {
-    final repo = await repoWith();
-    expect(repo.reminders, const ReminderSettings());
-  });
+  test(
+    'reminders default to everything on, streak reminder at 21:00',
+    () async {
+      final repo = await repoWith();
+      expect(repo.reminders, const ReminderSettings());
+    },
+  );
 
   test('reminders round-trip', () async {
     final repo = await repoWith();
     const changed = ReminderSettings(
-      dailyReadyEnabled: false,
       streakAtRiskEnabled: true,
       weeklyRecapEnabled: false,
       announcementsEnabled: false,
-      dailyReadyMinutes: 7 * 60 + 30,
-      streakReminderMinutes: 21 * 60,
+      streakReminderMinutes: 22 * 60 + 30,
     );
     await repo.saveReminders(changed);
     expect(repo.reminders, changed);
@@ -63,12 +64,29 @@ void main() {
   });
 
   test('stored times outside the day are clamped', () async {
-    final repo = await repoWith({
-      'notif_daily_ready_minutes': -20,
-      'notif_streak_reminder_minutes': 99999,
-    });
-    expect(repo.reminders.dailyReadyMinutes, 0);
+    final repo = await repoWith({'notif_streak_reminder_minutes': 99999});
     expect(repo.reminders.streakReminderMinutes, 24 * 60 - 1);
+  });
+
+  group('the streak time from versions up to 1.3.1', () {
+    test('their stored 20:00 (the old default) moves to 21:00', () async {
+      // Every save wrote every field, so 20:00 was usually never chosen.
+      final repo = await repoWith({'notif_streak_reminder_minutes': 20 * 60});
+      expect(repo.reminders.streakReminderMinutes, 21 * 60);
+    });
+
+    test('any other stored time is kept', () async {
+      final repo = await repoWith({'notif_streak_reminder_minutes': 19 * 60});
+      expect(repo.reminders.streakReminderMinutes, 19 * 60);
+    });
+
+    test('20:00 chosen in this version is kept', () async {
+      final repo = await repoWith();
+      await repo.saveReminders(
+        const ReminderSettings(streakReminderMinutes: 20 * 60),
+      );
+      expect(repo.reminders.streakReminderMinutes, 20 * 60);
+    });
   });
 
   test('announcementsEnabledIn reads the stored flag', () async {

@@ -91,19 +91,10 @@ void main() {
       );
     });
 
-    test('daily ready repeats with the ready copy', () async {
-      final at = DateTime(2026, 10, 16, 8);
-      await repo.replaceEngagementSchedules([DailyReadyReminder(when: at)]);
+    test('still cancels the morning reminder of older versions', () async {
+      await repo.replaceEngagementSchedules(const []);
       verify(
-        () => client.scheduleNotification(
-          id: NotificationTypes.scheduleIdDailyReady,
-          title: AppStrings.notifDailyReadyTitle,
-          body: AppStrings.notifDailyReadyBody,
-          when: at,
-          data: {'route': '/'},
-          type: NotificationTypes.dailyReady,
-          repeatsDaily: true,
-        ),
+        () => client.cancelNotification(NotificationTypes.scheduleIdDailyReady),
       ).called(1);
     });
 
@@ -139,7 +130,6 @@ void main() {
         localNotifications: _MockLocalNotifications(),
         now: () => DateTime(2026, 10, 15, 20, 0, 1),
       );
-      final daily = DailyReadyReminder(when: DateTime(2026, 10, 15, 20));
       await repo.replaceEngagementSchedules([
         StreakAtRiskReminder(
           when: DateTime(2026, 10, 15, 20),
@@ -147,7 +137,6 @@ void main() {
           gameId: GameIds.zip,
           days: 3,
         ),
-        daily,
       ]);
       verifyNever(
         () => client.scheduleNotification(
@@ -160,18 +149,6 @@ void main() {
           repeatsDaily: any(named: 'repeatsDaily'),
         ),
       );
-      // A daily repeat moves to its next time on its own.
-      verify(
-        () => client.scheduleNotification(
-          id: NotificationTypes.scheduleIdDailyReady,
-          title: any(named: 'title'),
-          body: any(named: 'body'),
-          when: daily.when,
-          data: any(named: 'data'),
-          type: any(named: 'type'),
-          repeatsDaily: true,
-        ),
-      ).called(1);
     });
 
     test('one failing schedule does not drop the others', () async {
@@ -222,7 +199,12 @@ void main() {
       ).thenThrow(StateError('no plugin'));
       await expectLater(
         repo.replaceEngagementSchedules([
-          DailyReadyReminder(when: DateTime(2026, 10, 16, 8)),
+          StreakAtRiskReminder(
+            when: DateTime(2026, 10, 16, 21),
+            id: NotificationTypes.scheduleIdStreakAtRisk,
+            gameId: GameIds.zip,
+            days: 3,
+          ),
         ]),
         completes,
       );

@@ -97,14 +97,14 @@ void main() {
     );
     expect(find.text(AppStrings.profileSoundEffects), findsOneWidget);
     expect(find.text(AppStrings.profileVibration), findsOneWidget);
-    expect(find.text(AppStrings.settingsDailyReady), findsOneWidget);
     expect(find.text(AppStrings.settingsStreakAtRisk), findsOneWidget);
     expect(find.text(AppStrings.settingsWeeklyRecap), findsOneWidget);
     expect(find.text(AppStrings.settingsAnnouncements), findsOneWidget);
-    expect(find.text('8:00 AM'), findsOneWidget);
-    expect(find.text('8:00 PM'), findsOneWidget);
+    // No morning reminder: the automatic morning push covers it.
+    expect(find.text('8:00 AM'), findsNothing);
+    expect(find.text('9:00 PM'), findsOneWidget);
     expect(
-      find.text(AppStrings.settingsWeeklyRecapHint('7:00 PM')),
+      find.text(AppStrings.settingsWeeklyRecapHint('8:30 PM')),
       findsOneWidget,
     );
     expect(
@@ -128,13 +128,13 @@ void main() {
     tester,
   ) async {
     await pump(tester, size: const Size(360, 1200));
-    await tester.tap(find.text(AppStrings.settingsDailyReady));
+    await tester.tap(find.text(AppStrings.settingsStreakAtRisk));
     await tester.pump();
     verify(
-      () => save(const ReminderSettings(dailyReadyEnabled: false)),
+      () => save(const ReminderSettings(streakAtRiskEnabled: false)),
     ).called(1);
     final timeRow = tester.widget<ListTile>(
-      find.ancestor(of: find.text('8:00 AM'), matching: find.byType(ListTile)),
+      find.ancestor(of: find.text('9:00 PM'), matching: find.byType(ListTile)),
     );
     expect(timeRow.enabled, isFalse);
   });
@@ -143,19 +143,19 @@ void main() {
     tester,
   ) async {
     await pump(tester, size: const Size(360, 1200));
-    await tester.tap(find.text('8:00 PM'));
+    await tester.tap(find.text('9:00 PM'));
     await tester.pumpAndSettle();
     expect(find.byType(TimePickerDialog), findsOneWidget);
-    // Switch to text input and type 21:30.
+    // Switch to text input and type 22:30.
     await tester.tap(find.byIcon(Icons.keyboard_outlined));
     await tester.pumpAndSettle();
     final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), '9');
+    await tester.enterText(fields.at(0), '10');
     await tester.enterText(fields.at(1), '30');
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     verify(
-      () => save(const ReminderSettings(streakReminderMinutes: 21 * 60 + 30)),
+      () => save(const ReminderSettings(streakReminderMinutes: 22 * 60 + 30)),
     ).called(1);
   });
 

@@ -1043,13 +1043,6 @@ final class AppTextEn implements AppText {
 
   // Notifications
   @override
-  String get notifDailyReadyTitle => 'Today’s puzzles are ready';
-
-  @override
-  String get notifDailyReadyBody =>
-      'Play Zip, Path Words and Sudoku to keep your streaks going.';
-
-  @override
   String get notifStreakAtRiskTitle => 'Streak at risk';
 
   // Habit: freezes, reminders, weekly recap, home-screen widget, Settings
@@ -1159,12 +1152,6 @@ final class AppTextEn implements AppText {
 
   @override
   String get languageMalayalam => 'മലയാളം';
-
-  @override
-  String get settingsDailyReady => 'Daily puzzles ready';
-
-  @override
-  String get settingsDailyReadyHint => 'When today’s puzzles are out';
 
   @override
   String get settingsStreakAtRisk => 'Streak at risk';

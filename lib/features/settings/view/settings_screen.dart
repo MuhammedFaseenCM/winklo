@@ -80,19 +80,6 @@ class _SettingsView extends StatelessWidget {
                   title: AppStrings.settingsRemindersSection,
                   children: [
                     SettingsSwitchRow(
-                      icon: AppIcons.sun,
-                      title: AppStrings.settingsDailyReady,
-                      subtitle: AppStrings.settingsDailyReadyHint,
-                      value: reminders.dailyReadyEnabled,
-                      onChanged: (v) => unawaited(cubit.setDailyReady(v)),
-                    ),
-                    SettingsTimeRow(
-                      reminder: AppStrings.settingsDailyReady,
-                      minutes: reminders.dailyReadyMinutes,
-                      enabled: reminders.dailyReadyEnabled,
-                      onChanged: (m) => unawaited(cubit.setDailyReadyTime(m)),
-                    ),
-                    SettingsSwitchRow(
                       icon: AppIcons.streak,
                       title: AppStrings.settingsStreakAtRisk,
                       subtitle: AppStrings.settingsStreakAtRiskHint,

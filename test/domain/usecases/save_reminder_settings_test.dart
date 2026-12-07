@@ -48,8 +48,8 @@ void main() {
   );
 
   test('saves and replans', () async {
-    await build()(const ReminderSettings(dailyReadyMinutes: 9 * 60));
-    expect(stored.dailyReadyMinutes, 9 * 60);
+    await build()(const ReminderSettings(streakReminderMinutes: 22 * 60));
+    expect(stored.streakReminderMinutes, 22 * 60);
     expect(refreshes, 1);
     verifyNever(() => notifications.setAnnouncementsSubscribed(any()));
   });
